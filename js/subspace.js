@@ -119,7 +119,8 @@
     ds.items.forEach(it => (it.z = it.x.map((x, j) => (x - mu[j]) / sd[j])));
     return ds;
   }
-  const members = (ds, g) => (g === "all" ? ds.items : ds.items.filter(it => it.g === g));
+  // A group is "all", a base group (it.g), or a pooled group that ds.tags lists for some base groups.
+  const members = (ds, g) => (g === "all" ? ds.items : ds.items.filter(it => it.g === g || (ds.tags && (ds.tags[it.g] || []).includes(g))));
 
   function shuffle(n, rng) {
     const idx = [...Array(n).keys()];

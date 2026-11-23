@@ -2,9 +2,11 @@
 (function () {
   "use strict";
   const { dot, mulberry32, pca, randomBasis, combine, compare, members, floorStats } = Subspace;
-  const DS = { us: Subspace.prepare(STATES) };
-  STATES.items.forEach((it, i) => (it.i = i));
-  const ceilStats = (g, r) => Subspace.ceilStats(g, members(STATES, g).map(it => it.z), r);
+  // Datasets: the 50 states, and NBA player-seasons. Each supplies its groups, markers, feature words and labels.
+  const DS = { us: Subspace.prepare(STATES), nba: Subspace.prepare(NBA), careers: Subspace.prepare(CAREERS) };
+  Object.values(DS).forEach(ds => ds.items.forEach((it, i) => (it.i = i)));
+  const cur = () => DS[st.ds];
+  const ceilStats = (g, r) => Subspace.ceilStats(st.ds + g, members(cur(), g).map(it => it.z), r);
   const SUB = ["₁", "₂", "₃"];
 
   const st = { ds: "us", g1: "all", g2: "S", r: 2, rot: null, rotSeed: 1, pair: [0, 1] };
@@ -20,15 +22,13 @@
     const more = order.slice(top.length).some(([x]) => Math.abs(x) >= 0.15);
     return top.map(([x, i], k) => (k ? (x > 0 ? " + " : " − ") : (x > 0 ? "" : "−")) + Math.abs(x).toFixed(2) + " " + feats[i]).join("") + (more ? " + …" : "");
   }
-  // An approximate name for each end of a direction, from what its large weights mean for a state:
-  // "affluent, educated" at the high end and the opposites at the low end. Median age and 65+ both read as "older",
-  // Income and −Poverty both as "affluent", so their weights pool.
-  const WORDS = [["populous", "small"], ["dense", "sparse"], ["affluent", "poorer"], ["older", "younger"],
-    ["educated", "less educated"], ["urban", "rural"], ["older", "younger"], ["poorer", "affluent"]];
+  // An approximate name for each end of a direction, from what its large weights mean for an item, using the
+  // dataset's words for each feature's two ends: "affluent, educated" at the high end and the opposites at the low
+  // end. Features that share a word pool their weights.
   function nameEnds(v) {
     const score = new Map();
     v.forEach((w, j) => {
-      const [hi, lo] = WORDS[j], key = w >= 0 ? hi : lo;
+      const [hi, lo] = cur().words[j], key = w >= 0 ? hi : lo;
       const e = score.get(key) || { w: 0, lo: w >= 0 ? lo : hi };
       e.w += Math.abs(w); score.set(key, e);
     });
@@ -46,10 +46,11 @@
   }
   // All 50 states projected onto a basis, equal scale on both axes; the group's states are colored and labeled.
   // Each region has a color and a shape, so regions stay apart without relying on color alone.
-  const SHAPE = { N: "circle", M: "square", S: "triangle", W: "diamond" };
+  // Each base group has a shape and a color class, so groups stay apart without relying on color alone.
   function marker(g, x, y, s, extra, i) {
-    const c = ' class="rg r' + g + (extra || "") + '"' + (i == null ? "" : ' data-i="' + i + '"');
-    switch (SHAPE[g]) {
+    const [shape, cls] = cur().marks[g];
+    const c = ' class="rg ' + cls + (extra || "") + '"' + (i == null ? "" : ' data-i="' + i + '"');
+    switch (shape) {
       case "square": return "<rect" + c + ' x="' + (x - s * .88).toFixed(1) + '" y="' + (y - s * .88).toFixed(1) + '" width="' + (s * 1.76).toFixed(1) + '" height="' + (s * 1.76).toFixed(1) + '"/>';
       case "triangle": return "<path" + c + ' d="M' + x.toFixed(1) + " " + (y - s * 1.15).toFixed(1) + "L" + (x + s * 1.1).toFixed(1) + " " + (y + s * .8).toFixed(1) + "L" + (x - s * 1.1).toFixed(1) + " " + (y + s * .8).toFixed(1) + 'Z"/>';
       case "diamond": return "<path" + c + ' d="M' + x.toFixed(1) + " " + (y - s * 1.2).toFixed(1) + "L" + (x + s * 1.2).toFixed(1) + " " + y.toFixed(1) + "L" + x.toFixed(1) + " " + (y + s * 1.2).toFixed(1) + "L" + (x - s * 1.2).toFixed(1) + " " + y.toFixed(1) + 'Z"/>';
@@ -57,7 +58,7 @@
     }
   }
   function regionLegend(ds) {
-    return Object.keys(SHAPE).map(g => '<span><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">' + marker(g, 6, 6, 4.2) + "</svg>" + esc(ds.groups[g]) + "</span>").join("");
+    return ds.base.map(g => '<span><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">' + marker(g, 6, 6, 4.2) + "</svg>" + esc(ds.groups[g]) + "</span>").join("");
   }
 
   // Plots are drawn at the panel's pixel width (one viewBox unit per CSS pixel), so a wider window gives a bigger
@@ -71,7 +72,7 @@
     const tip = (p, coords) => p.it.name + " (" + ds.groups[p.it.g] + ") · " + coords;
     let g, hits = "";
     if (U.length === 1) {
-      const lanes = Object.keys(SHAPE), laneH = 60, top = 6, left = 88, pad = 12, W = plotW();
+      const lanes = ds.base, laneH = 60, top = 6, left = 88, pad = 12, W = plotW();
       const H = top + lanes.length * laneH + 18;
       const pts = ds.items.map(it => ({ it, x: dot(it.z, U[0]), m: inG.has(it) }));
       const ext = Math.max(...pts.map(p => Math.abs(p.x))) * 1.06 || 1;
@@ -83,19 +84,22 @@
       lanes.forEach((r, li) => {
         const y = top + li * laneH + laneH / 2;
         g += '<line class="lane" x1="' + left + '" x2="' + (W - pad) + '" y1="' + y + '" y2="' + y + '"/>' +
-          '<text class="al" x="0" y="' + (y + 4.5) + '">' + esc(ds.groups[r]) + "</text>";
+          '<text class="al" x="0" y="' + (y + 4.5) + '">' + esc((ds.laneNames || ds.groups)[r]) + "</text>";
         const lp = pts.filter(p => p.it.g === r);
         lp.filter(p => !p.m).forEach(p => (g += marker(r, X(p.x), y, 3.2, " dim", p.it.i)));
         // Greedy label rows: each label takes the first row (just above, just below, then further out) whose
         // previous label is at least a label's width to the left, or else the row that has been free longest.
-        const rows = [-9, 17, -21, 29], last = rows.map(() => -Infinity);
-        lp.filter(p => p.m).sort((a, b) => a.x - b.x).forEach(p => {
-          const x = X(p.x);
-          let ri = rows.findIndex((_, i) => x - last[i] >= 15);
+        // A crowded lane (more than 16 members) labels only where a row is free, so longer names don't pile up.
+        const rows = [-9, 17, -21, 29], last = rows.map(() => -Infinity), lastW = rows.map(() => 0), mem = lp.filter(p => p.m), crowded = mem.length > 16;
+        mem.sort((a, b) => a.x - b.x).forEach(p => {
+          // Centered labels: two in a row clear each other when their centers are half of both widths apart.
+          const x = X(p.x), w = crowded ? 7.3 * ds.short(p.it).length + 4 : 15;
+          let ri = rows.findIndex((_, i) => x - last[i] >= (crowded ? (w + lastW[i]) / 2 : w));
+          g += marker(r, x, y, 5, "", p.it.i);
+          if (ri < 0 && crowded) return;
           if (ri < 0) ri = last.indexOf(Math.min(...last));
-          last[ri] = x;
-          g += marker(r, x, y, 5, "", p.it.i) +
-            '<text class="lb" text-anchor="middle" x="' + x.toFixed(1) + '" y="' + (y + rows[ri]).toFixed(1) + '">' + ds.postal[p.it.name] + "</text>";
+          last[ri] = x; lastW[ri] = w;
+          g += '<text class="lb" text-anchor="middle" x="' + x.toFixed(1) + '" y="' + (y + rows[ri]).toFixed(1) + '">' + ds.short(p.it) + "</text>";
         });
         lp.forEach(p => (hits += '<circle class="hit" data-i="' + p.it.i + '" cx="' + X(p.x).toFixed(1) + '" cy="' + y + '" r="6" data-t="' + esc(tip(p, sym + SUB[0] + " " + f2(p.x))) + '"/>'));
       });
@@ -103,24 +107,40 @@
     }
     const [a, b] = U.length > 2 ? st.pair : [0, 1];
     // Axis names sit in margins outside the data: u_b's high end above, its low end and then u_a's two ends below.
-    const W = plotW(), H = Math.round(Math.min(W * 0.87, Math.max(260, innerHeight * 0.62))), pad = 16, mt = 14, mb = 30, Ht = mt + H + mb;
+    const W = plotW(), H = Math.round(Math.min(W * 0.87, Math.max(260, innerHeight * 0.62))), pad = 16, mt = 14;
     const pts = ds.items.map(it => ({ it, x: dot(it.z, U[a]), y: dot(it.z, U[b]), m: inG.has(it) }));
     // Equal scale on both axes, as large as fits the panel in both directions.
     const ex = Math.max(...pts.map(p => Math.abs(p.x))) * 1.08 || 1, ey = Math.max(...pts.map(p => Math.abs(p.y))) * 1.08 || 1;
     const k = Math.min((W - 2 * pad) / (2 * ex), (H - 2 * pad) / (2 * ey));
     const X = x => W / 2 + x * k, Y = y => mt + H / 2 - y * k;
     const na = nameEnds(U[a]), nb = nameEnds(U[b]);
-    g = '<svg class="sc" viewBox="0 0 ' + W + " " + Ht + '" role="img" aria-label="States projected onto this basis">' +
+    // u_a's two end names share the bottom line unless they would collide, then the high end drops a line.
+    const wide = 7.3 * (tag(sym, a, na.lo).length + tag(sym, a, na.hi).length + 6) > W - 2 * pad - 12;
+    const mb = wide ? 44 : 30, Ht = mt + H + mb;
+    g = '<svg class="sc" viewBox="0 0 ' + W + " " + Ht + '" role="img" aria-label="' + esc(ds.noun) + ' projected onto this basis">' +
       '<line class="ax" x1="' + pad + '" x2="' + (W - pad) + '" y1="' + (mt + H / 2) + '" y2="' + (mt + H / 2) + '"/>' +
       '<line class="ax" x1="' + W / 2 + '" x2="' + W / 2 + '" y1="' + (mt + pad) + '" y2="' + (mt + H - pad) + '"/>' +
       '<text class="al nm" x="' + W / 2 + '" y="' + (mt - 3) + '" text-anchor="middle">↑ ' + tag(sym, b, nb.hi) + "</text>" +
       '<text class="al nm" x="' + W / 2 + '" y="' + (mt + H + 9) + '" text-anchor="middle">↓ ' + tag(sym, b, nb.lo) + "</text>" +
-      '<text class="al nm" x="' + pad + '" y="' + (Ht - 3) + '">← ' + tag(sym, a, na.lo) + "</text>" +
+      '<text class="al nm" x="' + pad + '" y="' + (Ht - (wide ? 17 : 3)) + '">← ' + tag(sym, a, na.lo) + "</text>" +
       '<text class="al nm" x="' + (W - pad) + '" y="' + (Ht - 3) + '" text-anchor="end">' + tag(sym, a, na.hi) + " →</text>";
     pts.filter(p => !p.m).forEach(p => (g += marker(p.it.g, X(p.x), Y(p.y), 3.2, " dim", p.it.i)));
-    pts.filter(p => p.m).forEach(p => {
-      g += marker(p.it.g, X(p.x), Y(p.y), 5.2, "", p.it.i) +
-        '<text class="lb" x="' + (X(p.x) + 8).toFixed(1) + '" y="' + (Y(p.y) + 4).toFixed(1) + '">' + ds.postal[p.it.name] + "</text>";
+    // States label every member (postal codes are short). Otherwise labels go farthest-from-center first and skip
+    // any that would overlap a label already placed.
+    const mem = pts.filter(p => p.m), lab = new Set();
+    if (ds.labelAll && mem.length <= 50) mem.forEach(p => lab.add(p));
+    else {
+      const boxes = [];
+      mem.slice().sort((p, q) => (q.x ** 2 + q.y ** 2) - (p.x ** 2 + p.y ** 2)).forEach(p => {
+        const x0 = X(p.x) + 7, y0 = Y(p.y) - 6, w = 7.3 * ds.short(p.it).length, h = 12;
+        if (boxes.some(b => x0 < b[0] + b[2] && b[0] < x0 + w && y0 < b[1] + b[3] && b[1] < y0 + h)) return;
+        boxes.push([x0, y0, w, h]);
+        lab.add(p);
+      });
+    }
+    mem.forEach(p => {
+      g += marker(p.it.g, X(p.x), Y(p.y), 5.2, "", p.it.i) + (lab.has(p) ?
+        '<text class="lb" x="' + (X(p.x) + 8).toFixed(1) + '" y="' + (Y(p.y) + 4).toFixed(1) + '">' + esc(ds.short(p.it)) + "</text>" : "");
     });
     pts.forEach(p => (hits += '<circle class="hit" data-i="' + p.it.i + '" cx="' + X(p.x).toFixed(1) + '" cy="' + Y(p.y).toFixed(1) + '" r="8" data-t="' +
       esc(tip(p, sym + SUB[a] + " " + f2(p.x) + " · " + sym + SUB[b] + " " + f2(p.y))) + '"/>'));
@@ -152,7 +172,7 @@
   function showState(i) {
     if (i === shown) return;
     shown = i;
-    const it = STATES.items[i];
+    const it = cur().items[i];
     document.querySelectorAll("#b1 .vec, #b2 .vec").forEach(el => {
       const v = st.view[el.dataset.p][+el.dataset.k];
       let sum = 0;
@@ -170,7 +190,7 @@
       });
       sumRow(el.querySelector(".srow"), it.z.map((z, j) => z * v[j]), sum);
       el.querySelector(".bh span:last-child").textContent = "z × w";
-      el.querySelector(".vt span").textContent = "· " + STATES.postal[it.name] + " " + sgn(sum);
+      el.querySelector(".vt span").textContent = "· " + cur().short(it) + " " + sgn(sum);
     });
     document.querySelectorAll(".sc .hl").forEach(m => m.classList.remove("hl"));
     document.querySelectorAll('.sc .rg[data-i="' + i + '"]').forEach(m => m.classList.add("hl"));
@@ -317,8 +337,13 @@
     $("rlegend").innerHTML = regionLegend(ds);
   }
 
+  // The dataset is kept in the URL (?ds=nba, ?ds=careers), and links to the other page carry it along.
   function setDs(k) {
     st.ds = k; st.g1 = DS[k].def[0]; st.g2 = DS[k].def[1]; st.rot = null;
+    document.querySelectorAll("#dsseg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.ds === k)));
+    const q = k === "us" ? "" : "?ds=" + k;
+    try { history.replaceState(null, "", location.pathname + q + location.hash); } catch (e) { /* file:// */ }
+    document.querySelectorAll('a[href^="dpp.html"]').forEach(a => a.setAttribute("href", "dpp.html" + q));
     fillSelects(); render();
   }
 
@@ -364,6 +389,8 @@
     $("rot").onclick = () => { st.rotSeed++; st.rot = randomRotation(st.r, st.rotSeed); render(); };
     $("unrot").onclick = () => { st.rot = null; render(); };
     document.querySelectorAll("#pairseg button").forEach(b => (b.onclick = () => { st.pair = b.dataset.pair.split(",").map(Number); render(); }));
-    setDs("us");
+    document.querySelectorAll("#dsseg button").forEach(b => (b.onclick = () => setDs(b.dataset.ds)));
+    const want = new URLSearchParams(location.search).get("ds");
+    setDs(want in DS ? want : "us");
   }
 })();

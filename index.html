@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Schibsted+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style.css?v=25">
 </head>
 <body>
 <div class="wrap">
@@ -16,12 +16,17 @@
   <div class="eyebrow">state-subspaces · principal angles</div>
   <h1>State Subspaces</h1>
   <p class="lede">How to tell whether two groups vary along the same directions, using principal angles between subspaces. The example is the 50 US states, grouped by Census region. Pick two groups in the tool; how to read it, and what principal angles are, follow below it.</p>
-  <p class="fine">Source, data and tests: <a href="https://github.com/rrenaud/state-subspaces">github.com/rrenaud/state-subspaces</a></p>
+  <p class="fine">Part 2: <a href="dpp.html">Volumes, Not Spans</a>, on determinantal point processes. Source, data and tests: <a href="https://github.com/rrenaud/state-subspaces">github.com/rrenaud/state-subspaces</a></p>
 </header>
 
 <section class="lab" id="lab" aria-label="Principal angles tool">
   <p class="dsnote" id="dsnote"></p>
   <div class="controls">
+    <div class="seglab"><span>Dataset</span><div class="seg" id="dsseg">
+      <button type="button" data-ds="us" aria-pressed="true">US states</button>
+      <button type="button" data-ds="nba" aria-pressed="false">NBA players</button>
+      <button type="button" data-ds="careers" aria-pressed="false">NBA careers</button>
+    </div></div>
     <label for="g1"><span><span class="sw s1"></span>Subspace S₁</span><select id="g1"></select></label>
     <label for="g2"><span><span class="sw s2"></span>Subspace S₂</span><select id="g2"></select></label>
     <div class="seglab"><span>Dimension r</span><div class="seg" id="rseg">
@@ -44,7 +49,7 @@
     <div class="cell" id="b1"></div>
     <div class="cell" id="b2"></div>
   </div>
-  <p class="cap readkey">Both plots show all 50 states; the selected group's are full size and labeled. Axis and vector names, in quotes, are rough readings of the largest weights, and each carries its vector's symbol: u₂ “older” and v₂ “older” are different directions that happen to read alike. Hover a state: on each row the faded bar is the weight, the solid bar on the same scale is z × weight, and the black tick is the z-score on a ±3 scale. The Sum row stacks the products on its own scale, and its tick is the state's coordinate.</p>
+  <p class="cap readkey">Both plots show every state or player; the selected group's are full size and labeled (for players, only where labels don't overlap, farthest from the center first). Axis and vector names, in quotes, are rough readings of the largest weights, and each carries its vector's symbol: u₂ “older” and v₂ “older” are different directions that happen to read alike. Hover a point: on each row the faded bar is the weight, the solid bar on the same scale is z × weight, and the black tick is the z-score on a ±3 scale. The Sum row stacks the products on its own scale, and its tick is the state's coordinate.</p>
   <div class="grid2">
     <div class="cell" id="angles"></div>
     <div class="cell" id="scorebox"></div>
@@ -125,11 +130,35 @@ overlap = ‖U₁ᵀU₂‖²_F / r = (1² + 0.707²) / 2 = 0.75      (same with
 
 <p><strong>Two lessons for comparing groups this way.</strong> First, judge each group against random groups of the same size, not just against the floor: the floor ignores how noisy a small group's components are. Second, look at variance as well as angles: two groups can share directions and still differ a lot in how much they vary along them.</p>
 
+<h2>Reading the NBA subspaces</h2>
+<p>Switch the tool to <em>NBA players</em>: the 120 players with the most minutes in the 2025–26 regular season, each a point in 9 dimensions of Basketball-Reference rate stats (3-point attempt rate, free-throw rate, rebound, assist, steal, block, turnover and usage percentages, and true shooting). The groups are positions as listed: 50 guards (PG, SG), 50 forwards (SF, PF) and 20 centers. Every number below comes from <code>node scripts/nba_report.js</code>, and as with the regions, each group is judged against 1,000 random groups of the same size.</p>
+<div class="scroll">
+<table>
+  <thead><tr><th>Direction, all 120</th><th>Largest weights</th><th>Variance</th><th>Low end</th><th>High end</th></tr></thead>
+  <tbody>
+    <tr><td><strong>1. Big vs perimeter</strong></td><td class="m">0.49 FT rate − 0.48 3PA rate + 0.46 Rebound + 0.35 Block</td><td class="n">31%</td><td>Hauser, Dort, A.J. Green</td><td>Wembanyama, Gobert, Duren</td></tr>
+    <tr><td><strong>2. Ball handler</strong></td><td class="m">0.61 Assist + 0.39 Usage + 0.36 Steal + 0.36 Turnover</td><td class="n">23%</td><td>Ayton, Holmgren, Clingan</td><td>Ball, Cunningham, Westbrook</td></tr>
+    <tr><td><strong>3. Defender, not scorer</strong></td><td class="m">0.51 Turnover − 0.48 Usage + 0.42 Steal − 0.33 TS</td><td class="n">15%</td><td>Gilgeous-Alexander, Brunson, Hardaway</td><td>Ausar Thompson, Draymond Green, Ighodaro</td></tr>
+  </tbody>
+</table>
+</div>
+<p><strong>Centers are the league in miniature.</strong> Their top two directions are the league's, at 18° and 26°, with an overlap of 0.86 (71st percentile for 20 random players). Centers span both league directions: from Naz Reid and Nikola Vučević to Wembanyama and Gobert along the first, and from Deandre Ayton and Donovan Clingan to Jokić and Alperen Şengün along the second, with 87% and 98% of the league's spread. Inside the group the order flips: their top direction is efficiency (TS % weight 0.63), and the second is playmaking.</p>
+<p><strong>Guards and forwards have a direction of their own.</strong> Each shares the league's playmaking direction almost exactly (8° and 9°), but the second angle is 66° for guards and 58° for forwards, and their overlaps of 0.58 and 0.63 fall at the 2nd and 3rd percentiles. The reason is the same as the Midwest's: guards have only half the league's spread along big against perimeter, so their second direction is something else. For guards it is steals and turnovers against efficient scoring; for forwards, turnovers and steals against efficiency and foul-drawing.</p>
+<p><strong>Guards and forwards vary alike.</strong> Against each other they score 0.82, at the 34th percentile: today's listed positions separate centers from everyone else, but not guards from forwards.</p>
+
+<h2>Reading NBA careers</h2>
+<p>The third dataset, <em>NBA careers</em>, follows 40 great players through their careers: the retired players with the most career VORP (value over replacement player) among careers that began in 1984–85 or later, from Michael Jordan and John Stockton to Dwight Howard. Each appears three times: his first season, his peak (the three consecutive seasons with the most VORP, averaged) and his last season, counting only seasons with at least 1,000 minutes. Each stat is measured against its own season's league, in standard deviations, so the 3-point boom and other league-wide changes drop out. Numbers come from <code>node scripts/nba_report.js careers</code>; random groups are 40 rows drawn from all 120.</p>
+<p><strong>The same directions at every stage, but not the same spread.</strong> First seasons, peaks and last seasons share their top directions more than random groups of 40 do (overlaps of 0.73 to 0.79, at the 61st to 73rd percentiles), and all three put big against perimeter first. The same 40 players are in every group, so some of that agreement is built in. The difference is spread. Along the second direction of all 120, which combines usage, true shooting, assists and free-throw rate (a star's line: Stockton, Jordan and Wade at their peaks lead it), first seasons and peaks have only half the spread of the whole set: these players were stars early and stayed stars. Last seasons have 0.83 of it. Some ended still at the center of their offenses, like Nash, Malone, Iverson and Stockton; others ended as role players, like Marion, Garnett, Iguodala and Payton.</p>
+<p><strong>Last seasons turn toward the 3-point line.</strong> In first seasons and peaks, the top direction is led by blocks and rebounds. In last seasons it is led by 3-point attempt rate (weight −0.56): late in a career the split is between bigs who stay near the rim and perimeter players who become spot-up shooters, like Jason Kidd in 2012–13 with a 3-point rate 2.5 SDs above the league and usage 2.1 below.</p>
+
 <h2>Where this came from</h2>
 <p>This page was written to explain how to compare low-rank adapters trained on different domains. Each adapter's update writes into a subspace, and the same tools apply: principal angles, a random floor and a split-half ceiling. With adapters, <span class="m">n</span> is in the thousands and <span class="m">r</span> is 4 to 8, so the floor <span class="m">r/n</span> is close to zero, and the ceiling from a second training seed matters more than the floor.</p>
+<p><strong>Next:</strong> <a href="dpp.html">Volumes, Not Spans</a> compares a subspace's span with the volume a determinantal point process measures, and shows that a projection DPP depends only on a subspace, with the same principal angles appearing in a determinant.</p>
 </div>
-<script src="js/subspace.js?v=22"></script>
-<script src="js/states.js?v=22"></script>
-<script src="js/app.js?v=22"></script>
+<script src="js/subspace.js?v=25"></script>
+<script src="js/states.js?v=26"></script>
+<script src="js/nba.js?v=27"></script>
+<script src="js/careers.js?v=3"></script>
+<script src="js/app.js?v=31"></script>
 </body>
 </html>

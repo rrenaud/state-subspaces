@@ -5,6 +5,8 @@
   "description": "Principal angles between subspaces, explained on the 50 US states",
   "scripts": {
     "test": "node --test test/*.test.js",
-    "report": "node scripts/report.js"
+    "report": "node scripts/report.js",
+    "dpp-report": "node scripts/dpp_report.js",
+    "nba-report": "node scripts/nba_report.js"
   }
 }

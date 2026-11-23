@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Volumes, Not Spans</title>
+<meta name="description" content="Determinantal point processes against subspace spans, explained on the 50 US states: why a set's span is all or nothing, why its volume is not, and how a projection DPP is a subspace.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Schibsted+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css?v=35">
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="eyebrow">state-subspaces · determinantal point processes</div>
+  <h1>Volumes, Not Spans</h1>
+  <p class="lede">A set of vectors has a span and a volume. The span says which directions the set reaches; the volume says how well it reaches them. A determinantal point process (DPP) picks sets by volume. This page shows the difference, samples diverse sets of states with a DPP, and shows that one kind of DPP is exactly a subspace, the object the <a href="index.html">principal angles page</a> compares.</p>
+  <p class="fine">Part 2 of <a href="index.html">State Subspaces</a>. Source, data and tests: <a href="https://github.com/rrenaud/state-subspaces">github.com/rrenaud/state-subspaces</a></p>
+</header>
+
+<h2>Span is all or nothing</h2>
+<p>Take two vectors in the plane. Unless they point along the same line, they span the whole plane, and it does not matter whether they are nearly parallel or at right angles. Span answers a yes-or-no question per direction: can a combination of these vectors reach it? A third vector adds nothing: three vectors in a plane span the same plane as any two of them.</p>
+<p>The volume of the parallelogram they make does not have this problem. It is the length of one, times the length of the other, times the sine of the angle between them. It shrinks smoothly to zero as the vectors line up. Its square is the determinant of the <em>Gram matrix</em>, the table of dot products:</p>
+<div class="eq">G = [ a·a  a·b ]     det G = |a|²|b|² − (a·b)² = |a|² · |b|² · sin²θ = area²
+    [ b·a  b·b ]</div>
+<p>Drag the tips of the three vectors. Every pair spans the plane, but their areas differ, and a DPP over the three vectors picks a pair with probability proportional to its squared area.</p>
+
+<section class="lab" id="toy" aria-label="Span and area of vectors in the plane">
+  <div class="grid2">
+    <div class="cell" id="toyplot"></div>
+    <div class="cell" id="toyread"></div>
+  </div>
+  <p class="cap">Drag a vector's tip. A vector within 3° of another's line snaps onto it, and then that pair spans only a line. The shaded parallelogram is the pair selected on the right; click a pair to show its parallelogram.</p>
+</section>
+
+<h2>Volume measures how much</h2>
+<p>A DPP over a set of items starts from a vector for each item. Here the items are the 50 states, and each state's vector is its 8 z-scores, the same data as on the <a href="index.html">first page</a>. The DPP gives each set of states <span class="m">S</span> a probability proportional to the squared volume its vectors span:</p>
+<div class="eq">P(S) ∝ det(L_S)       L = Z Zᵀ, the 50 × 50 table of dot products between states
+                      L_S = the rows and columns of L for the states in S</div>
+<p>The determinant splits into two parts. Write each state's vector as a length <span class="m">qᵢ</span> times a direction. Then</p>
+<div class="eq">det(L_S) = q₁² · q₂² · … · q_k²  ×  det(C_S)      C_S = cosines between the directions</div>
+<p>The first part is <em>quality</em>: long vectors, states far from average, score high. The second is <em>diversity</em>: it is 1 when the directions are orthogonal and 0 when they are linearly dependent. Two near-duplicate states make <span class="m">det(C_S)</span> near zero, so a DPP rarely picks both. That is the point of a DPP: sets that are spread out in the feature space, not merely sets that span it.</p>
+<p>The probability is normalized over all sets by <span class="m">det(L + I)</span>, or, for sets of a fixed size <span class="m">k</span> (a <em>k-DPP</em>), by <span class="m">e_k(λ)</span>, the sum of all products of <span class="m">k</span> distinct eigenvalues of <span class="m">L</span>. And since <span class="m">L</span> has rank 8, every set of 9 or more states has volume 0: the DPP never picks more states than there are dimensions.</p>
+
+<section class="lab" id="lab" aria-label="DPP samples of states or players">
+  <p class="dsnote"></p>
+  <div class="controls">
+    <div class="seglab"><span>Dataset</span><div class="seg dsseg">
+      <button type="button" data-ds="us" aria-pressed="true">US states</button>
+      <button type="button" data-ds="nba" aria-pressed="false">NBA players</button>
+      <button type="button" data-ds="careers" aria-pressed="false">NBA careers</button>
+    </div></div>
+    <div class="seglab"><span>Set size k</span><div class="seg" id="kseg">
+      <button type="button" data-k="2" aria-pressed="false">2</button>
+      <button type="button" data-k="3" aria-pressed="true">3</button>
+      <button type="button" data-k="4" aria-pressed="false">4</button>
+      <button type="button" data-k="5" aria-pressed="false">5</button>
+    </div></div>
+    <label class="seglab knob" for="gam"><span>Quality exponent γ = <b id="gamv">1</b></span>
+      <input type="range" id="gam" min="0" max="3" step="0.25" value="1"><small>0 directions only · 1 quality as is · higher favors high quality</small></label>
+    <label class="seglab knob" for="bet"><span>Temperature exponent β = <b id="betv">1</b></span>
+      <input type="range" id="bet" min="0" max="6" step="0.25" value="1"><small>0 uniform · 1 exact k-DPP · higher approaches max volume</small></label>
+    <div class="seglab"><span>Draw a set</span><div class="seg">
+      <button type="button" id="drawd">Sample</button>
+      <button type="button" id="drawu">Uniform sample</button>
+      <button type="button" id="clear">Clear</button>
+    </div></div>
+  </div>
+  <div class="rlegend" id="rlegend" aria-label="Region colors and shapes"></div>
+  <div id="splot"></div>
+  <div class="grid2">
+    <div class="cell" id="sread"></div>
+    <div class="cell" id="shist"></div>
+  </div>
+  <p class="cap">Every state or player on the first two principal directions of the whole dataset (for the states, the national directions of the <a href="index.html">first page</a>), a 2D shadow of the 8 or 9 dimensions the DPP works in. Click states to build a set, or draw one. The ring around each state has area proportional to its chance of being in a sample: exact at β = 1, estimated from 2,000 samples otherwise. The histogram compares the squared volumes of those samples with 2,000 uniform samples; the black line is the current set.</p>
+</section>
+
+<h2>Reading the state samples</h2>
+<p>Every number below comes from <code>node scripts/dpp_report.js</code>.</p>
+<p><strong>Quality dominates with z-score vectors.</strong> For <span class="m">k = 3</span> a uniform sample includes each state 6% of the time. The k-DPP includes Utah 19% of the time, Alaska 19%, Vermont 17% and Maine 15%: the states with the longest z-vectors, Utah young and affluent, Alaska small and young, Vermont and Maine old and rural. Missouri, whose z-vector is the shortest of all 50 (it is the most average state on these features), is included 0.9% of the time. The median k-DPP sample has 8.5 times the squared volume of the median uniform sample.</p>
+<p><strong>Diversity alone is gentle.</strong> Set the quality exponent γ to 0 and every state's vector has length 1, so only the directions count. Every state's inclusion probability lands between 4.4% and 8.9%. The lowest are New Jersey, Massachusetts and Maryland, which point almost the same way (cosines of 0.97 to 0.98 between them), so a set rarely has room for more than one of them. Arizona and Nevada are the most likely: their directions are shared by fewer states.</p>
+<p><strong>Sets repel.</strong> For a DPP, the chance that two items are both included is <span class="m">P(i, j ∈ S) = K_ii K_jj − K_ij²</span>, where <span class="m">K = L(L + I)⁻¹</span> is the <em>marginal kernel</em> and <span class="m">K_ii</span> is the chance of item <span class="m">i</span> alone. So it is never more than the product of the separate chances; k-DPPs are negatively correlated in the same way. That repulsion is what makes samples spread out, and no statement about a span can express it.</p>
+
+<p><strong>On NBA players.</strong> Switch the dataset to the 120 players of 2025–26 (numbers from <code>node scripts/nba_report.js</code>). With z-score vectors the k-DPP leans on the most unusual players: for <span class="m">k = 3</span>, Victor Wembanyama is in 11% of samples and Nikola Jokić in 8%, against 2.5% for uniform sampling, while Kyle Kuzma, the most average of the 120, is in 0.3%. With directions only (γ = 0) every player lands between 2.0% and 3.0%. The largest-volume trio of all 280,840 is Jokić, Wembanyama and Draymond Green; asked for five at β = 8, the chain's best set adds Rudy Gobert and Ausar Thompson. Each of the five leads the 120 in a different stat: Jokić in assist %, Wembanyama in block %, Green in turnover %, Thompson in steal %, Gobert in free-throw rate. Maximum volume picks one specialist per direction.</p>
+
+<p><strong>On NBA careers, quality is VORP.</strong> With distance from the average as quality, the careers dataset would favor odd seasons over great ones: the longest vector belongs to Dwight Howard's last season (2020–21), a backup center with extreme rebound, free-throw and turnover rates. So this dataset supplies its own quality, each row's VORP (value over replacement player; a peak's is its three seasons' average, and anything below 0.25 counts as 0.25), and each row's vector keeps its direction with VORP as its length. The DPP now picks great seasons that differ from each other. Numbers are from <code>node scripts/nba_report.js careers</code>. For <span class="m">k = 3</span>, Jordan's peak is in 17% of samples and Garnett's in 13%; an average 5-item sample holds 4.0 peaks, 0.7 first seasons and 0.4 last seasons. The largest-volume five, the best set the β = 8 chain finds, are all peaks: Jordan, Stockton, Garnett, Robinson and Barkley, close to a real starting five. They are not simply the top five by VORP. Wade's peak is fifth (7.8), but it points almost the same way as Jordan's (cosine 0.90), so the set takes Barkley (7.63, cosine 0.27 with Jordan) instead.</p>
+
+<h2>Two knobs: quality and temperature</h2>
+<p>A DPP has no temperature parameter of its own, but there are two natural ones, and they behave very differently.</p>
+<p><strong>The quality exponent γ</strong> keeps each state's direction and gives its vector length <span class="m">|z|^γ</span>. The kernel is still <span class="m">L = VVᵀ</span>, so this is still a DPP, with exact sampling and exact inclusion probabilities. It only reweights the quality term, <span class="m">det(L_S) = Π |zᵢ|^{2γ} · det(C_S)</span>, and leaves diversity alone. This is the knob for preferring points away from the interior: γ = 0 is directions only, γ = 1 the z-scores, and higher γ pushes toward states far from the national average. For <span class="m">k = 3</span>, Utah's chance rises from 19% at γ = 1 to 34% at γ = 2 and 47% at γ = 3, while Missouri's falls from 0.9% to 0.1% and then to almost nothing. At γ = 3, only 29 states have more than a 1% chance.</p>
+<p><strong>The temperature exponent β</strong> raises the whole determinant to a power, <span class="m">P(S) ∝ det(L_S)^β</span>. β = 0 is uniform, β = 1 the k-DPP, and as β grows the samples crowd toward the single largest-volume set. For β ≠ 1 this is no longer a DPP, so there is no exact sampler; the tool uses a swap chain that proposes replacing one state in the set with one outside it and accepts with probability <span class="m">min(1, (det′ / det)^β)</span>. At γ = 1 the median sample's <span class="m">log₁₀ det(L_S)</span> climbs from 1.76 at β = 0 to 2.69, 3.21, 3.65 and 3.81 at β = 1, 2, 4 and 6. The largest possible for three states is 3.84, from Alaska, Vermont and West Virginia, and at β = 6 that set and the nearly tied Alaska, Mississippi, Vermont each turn up in about a fifth of the samples.</p>
+<p>The two differ in what they sharpen. γ sharpens quality only: it favors extreme states but still spreads its picks across directions. β sharpens quality and diversity together, so it heads toward one best set instead of toward a group of extreme states. A third option, raising <span class="m">L</span>'s eigenvalues to a power, keeps the DPP exact but sharpens the sampler's first step instead: it concentrates on the top eigenvectors, and in the limit a k-DPP becomes the projection DPP on the top k principal directions, the object of the next section.</p>
+<p><strong>Interior of what?</strong> Here "interior" means near the average state, because the volume is measured from the origin of the z-scores. To prefer the corners of the convex hull instead, add a large constant feature to every vector: the Gram determinant then approaches the constant squared times the squared volume of the simplex the states span, which no longer depends on where the origin is. The largest simplex always has its corners on the hull, so high β picks hull vertices.</p>
+
+<h2>A projection DPP is a subspace</h2>
+<p>There is a special kind of DPP that has no notion of length at all, only of a subspace. Take an orthonormal basis of an <span class="m">r</span>-dimensional subspace of <span class="m">ℝⁿ</span> and put it in the columns of an <span class="m">n × r</span> matrix <span class="m">U</span>. Each of the <span class="m">n</span> coordinates is an item, and its vector is its row of <span class="m">U</span>. Sets of exactly <span class="m">r</span> coordinates get probability</p>
+<div class="eq">P(S) = det(U_S)²       U_S = the r × r block of U for the coordinates in S
+Σ_S det(U_S)² = det(UᵀU) = 1                     (Cauchy–Binet, so this is a distribution)</div>
+<p>Rotate the basis, <span class="m">U → UR</span>, and every <span class="m">det(U_S)</span> is multiplied by <span class="m">det R = ±1</span>, so every probability stays the same. A projection DPP depends only on the subspace, not on the basis: it passes the same test that principal angles were built to pass on the <a href="index.html">first page</a>. Its kernel is the projection matrix <span class="m">K = UUᵀ</span>, which is also basis-free.</p>
+<p>The subspaces of the first page live in the 8-dimensional feature space, so their projection DPPs pick sets of <span class="m">r</span> features. Each feature's chance of being included is its <em>leverage</em>, <span class="m">K_jj</span>, the squared length of its row of <span class="m">U</span>, and these add up to <span class="m">r</span>. At <span class="m">r = 1</span> the probabilities are just the squared weights, the same reading as the first page's "a weight of 0.7 means about half of that direction is that one feature".</p>
+
+<section class="lab" id="lab3" aria-label="Projection DPPs of two subspaces">
+  <div class="controls">
+    <div class="seglab"><span>Dataset</span><div class="seg dsseg">
+      <button type="button" data-ds="us" aria-pressed="true">US states</button>
+      <button type="button" data-ds="nba" aria-pressed="false">NBA players</button>
+      <button type="button" data-ds="careers" aria-pressed="false">NBA careers</button>
+    </div></div>
+    <label for="p1"><span><span class="sw s1"></span>Subspace S₁</span><select id="p1"></select></label>
+    <label for="p2"><span><span class="sw s2"></span>Subspace S₂</span><select id="p2"></select></label>
+    <div class="seglab"><span>Dimension r</span><div class="seg" id="prseg">
+      <button type="button" data-r="1" aria-pressed="false">1</button>
+      <button type="button" data-r="2" aria-pressed="true">2</button>
+      <button type="button" data-r="3" aria-pressed="false">3</button>
+    </div></div>
+    <div class="seglab"><span>S₁ basis</span><div class="seg">
+      <button type="button" id="prot">Rotate</button>
+      <button type="button" id="punrot" disabled>Reset to principal components</button>
+    </div></div>
+  </div>
+  <div class="grid2">
+    <div class="cell" id="psets"></div>
+    <div class="cell" id="pread"></div>
+  </div>
+  <p class="cap">Each subspace is a group's top r principal components, as on the first page. Its projection DPP gives each set of r features a probability; the bars show the most likely sets, S₁ on top and S₂ below, on a shared scale. Rotate S₁'s basis: the bars do not move.</p>
+</section>
+
+<p><strong>The national plane picks one feature from each direction.</strong> For the nation at <span class="m">r = 2</span>, the most likely pairs are Income with Median age (0.106) and Bachelor's with Age 65+ (0.106). Two affluence features, or two age features, nearly line up inside the plane, so their 2 × 2 block has a small determinant. A pair that coordinatizes the plane needs one of each, the same reason a DPP sample of states spreads out. This is also the classic use of projection DPPs outside sampling: choosing the <span class="m">r</span> columns of a matrix that best stand in for its top <span class="m">r</span> principal components.</p>
+
+<h2>Principal angles meet determinants</h2>
+<p>Two subspaces give two projection DPPs over the same items. How close are the two distributions? Cauchy–Binet answers with the principal angles:</p>
+<div class="eq">Σ_S det(U₁_S) · det(U₂_S) = det(U₁ᵀU₂) = ± cos θ₁ · cos θ₂ · … · cos θ_r</div>
+<p>The left side is an inner product of the two DPPs' signed square roots, <span class="m">±√P₁(S)</span> and <span class="m">±√P₂(S)</span>. Dropping the signs can only make the sum bigger, so the <em>Bhattacharyya coefficient</em> of the two DPPs, <span class="m">Σ √(P₁(S) P₂(S))</span>, is at least the product of the cosines. If the subspaces coincide, both are 1; if any principal angle is 90°, the product is 0. For the nation against the South at <span class="m">r = 2</span>, the product is 0.942 and the coefficient 0.947: nearly the same subspace, nearly the same distribution. Against the Midwest the product is 0.251 but the coefficient is 0.654. The coefficient ignores the signs of the minors and Cauchy–Binet keeps them: the two distributions favor many of the same pairs of features, but those pairs contribute with opposite signs and cancel. Two different planes can give similar-looking distributions; the angles are the stricter comparison.</p>
+<p>The first page's overlap score is the other natural summary: <span class="m">tr(K₁K₂) = ‖U₁ᵀU₂‖²_F = r × overlap</span>. The overlap averages the squared cosines, so one orthogonal direction costs it <span class="m">1/r</span>; the product multiplies them, so one orthogonal direction costs everything.</p>
+
+<h2>Every DPP is a random subspace</h2>
+<p>Projection DPPs are the building blocks of all DPPs. Write <span class="m">L = Σ λₙ vₙvₙᵀ</span> in its eigenvectors. Then a DPP sample can be drawn in two steps:</p>
+<ol>
+  <li>Keep each eigenvector <span class="m">vₙ</span> independently with probability <span class="m">λₙ / (λₙ + 1)</span>. For a k-DPP, keep exactly <span class="m">k</span> of them, a set <span class="m">J</span> with probability proportional to <span class="m">Π_{n∈J} λₙ</span>.</li>
+  <li>Draw from the projection DPP on the subspace the kept eigenvectors span.</li>
+</ol>
+<p>So a DPP first picks a subspace at random, and then picks items by volume inside it. The sampler in the tool above does exactly this. For the states, <span class="m">L = ZZᵀ</span> has the same nonzero eigenvalues as <span class="m">ZᵀZ</span>, and its top eigenvectors are the national principal directions: a k-DPP with <span class="m">k = 3</span> uses the top three of them 40% of the time. Each draw in the tool reports which ones it used.</p>
+
+<h2>Span, volume, subspace</h2>
+<div class="scroll">
+<table>
+  <thead><tr><th></th><th>Span of a set</th><th>DPP (volume)</th><th>Projection DPP</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Input</strong></td><td>a set of vectors</td><td>a set of items, each with a vector</td><td>a subspace</td></tr>
+    <tr><td><strong>Output</strong></td><td>a subspace</td><td>a probability for each set, ∝ squared volume</td><td>a probability for each set of r items</td></tr>
+    <tr><td><strong>Lengths</strong></td><td>ignored</td><td>matter: long vectors are favored</td><td>none to speak of</td></tr>
+    <tr><td><strong>Near-duplicates</strong></td><td>count fully, unless exactly dependent</td><td>suppressed smoothly</td><td>suppressed smoothly</td></tr>
+    <tr><td><strong>Basis</strong></td><td>any basis gives the same span</td><td>not a subspace object</td><td>any basis gives the same distribution</td></tr>
+    <tr><td><strong>Comparing two</strong></td><td>principal angles</td><td>distances between distributions</td><td>both: Π cos θᵢ ≤ Bhattacharyya</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Span is the coarse question, which directions; volume is the graded one, how well. Projection DPPs sit where the two meet: a distribution that, like principal angles, sees only a subspace.</p>
+</div>
+<script src="js/subspace.js?v=35"></script>
+<script src="js/states.js?v=35"></script>
+<script src="js/nba.js?v=35"></script>
+<script src="js/careers.js?v=3"></script>
+<script src="js/dpp.js?v=35"></script>
+<script src="js/dpp-app.js?v=39"></script>
+</body>
+</html>

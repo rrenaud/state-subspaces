@@ -47,6 +47,16 @@
     "Rhode Island": "RI", "South Carolina": "SC", "South Dakota": "SD", "Tennessee": "TN", "Texas": "TX", "Utah": "UT",
     "Vermont": "VT", "Virginia": "VA", "Washington": "WA", "West Virginia": "WV", "Wisconsin": "WI", "Wyoming": "WY" };
 
+  STATES.base = ["N", "M", "S", "W"];
+  // Each region's marker: a shape and a color class.
+  STATES.marks = { N: ["circle", "rN"], M: ["square", "rM"], S: ["triangle", "rS"], W: ["diamond", "rW"] };
+  // Rough readings of each feature's high and low end, for naming directions: Median age and 65+ both read as
+  // "older", Income and −Poverty both as "affluent", so their weights pool.
+  STATES.words = [["populous", "small"], ["dense", "sparse"], ["affluent", "poorer"], ["older", "younger"],
+    ["educated", "less educated"], ["urban", "rural"], ["older", "younger"], ["poorer", "affluent"]];
+  STATES.short = it => STATES.postal[it.name];
+  STATES.labelAll = true;
+
   if (typeof module !== "undefined") module.exports = STATES;
   else root.STATES = STATES;
 })(globalThis);

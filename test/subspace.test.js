@@ -64,3 +64,31 @@ test("the write-up's headline numbers still hold", () => {
   close(S.compare(nat, S.pca(Z("S"), 2).U).F, 0.94, 0.01);
   close(S.compare(S.pca(Z("all"), 1).U, S.pca(Z("M"), 1).U).F, 0.17, 0.01);
 });
+
+test("NBA data: 120 players, 9 features, three positions", () => {
+  const NBA = S.prepare(require("../js/nba.js"));
+  assert.equal(NBA.items.length, 120);
+  NBA.items.forEach(it => { assert.equal(it.z.length, 9); assert.ok(NBA.info[it.name + "|" + it.g]); });
+  assert.deepEqual(NBA.base.map(g => S.members(NBA, g).length), [50, 50, 20]);
+  NBA.base.forEach(g => assert.ok(NBA.marks[g] && NBA.laneNames[g]));
+  assert.equal(NBA.words.length, 9);
+});
+
+test("the NBA write-up's headline numbers still hold", () => {
+  const NBA = S.prepare(require("../js/nba.js")), Z = g => S.members(NBA, g).map(it => it.z);
+  const F = (a, b) => S.compare(S.pca(Z(a), 2).U, S.pca(Z(b), 2).U).F;
+  close(F("all", "C"), 0.86, 0.01);
+  close(F("all", "G"), 0.58, 0.01);
+  close(F("G", "F"), 0.82, 0.01);
+});
+
+test("NBA careers: 40 players at three stages, and the write-up's numbers", () => {
+  const C = S.prepare(require("../js/careers.js")), Z = g => S.members(C, g).map(it => it.z);
+  assert.equal(C.items.length, 120);
+  assert.deepEqual(C.base.map(g => Z(g).length), [40, 40, 40]);
+  C.items.forEach(it => assert.ok(C.info[it.name + "|" + it.g]));
+  const F = (a, b) => S.compare(S.pca(Z(a), 2).U, S.pca(Z(b), 2).U).F;
+  close(F("R", "P"), 0.76, 0.01);
+  close(F("P", "L"), 0.79, 0.01);
+  close(F("R", "L"), 0.73, 0.01);
+});
