@@ -8,6 +8,10 @@ its coordinates come from its z-scores and the basis weights.
 
 [![Screenshot: All states vs the South, Massachusetts hovered](docs/screenshot.png)](https://rrenaud.github.io/state-subspaces/)
 
+Step 0, [`pca.html`](https://rrenaud.github.io/state-subspaces/pca.html), comes first: principal component analysis built up on the
+same data, from the direction of most variance between two features to all eight components and rebuilding a state from
+a few of them.
+
 Data: 2022 American Community Survey 1-year estimates, 2020 Census urban share and 2022 Gazetteer land area, downloaded
 from the Census Bureau by `scripts/fetch_census.py` (raw values in `data/census.csv`).
 

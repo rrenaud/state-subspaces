@@ -8,14 +8,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Schibsted+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style.css?v=23">
 </head>
 <body>
 <div class="wrap">
 <header>
-  <div class="eyebrow">state-subspaces · principal angles</div>
+  <div class="eyebrow">state-subspaces · step 1 · principal angles</div>
   <h1>State Subspaces</h1>
   <p class="lede">How to tell whether two groups vary along the same directions, using principal angles between subspaces. The example is the 50 US states, grouped by Census region. Pick two groups in the tool; how to read it, and what principal angles are, follow below it.</p>
+  <nav class="steps" aria-label="Pages"><a href="pca.html">← Step 0 · Principal components</a><a aria-current="page" href="index.html">Step 1 · Principal angles between subspaces</a></nav>
   <p class="fine">Source, data and tests: <a href="https://github.com/rrenaud/state-subspaces">github.com/rrenaud/state-subspaces</a></p>
 </header>
 
@@ -128,8 +129,8 @@ overlap = ‖U₁ᵀU₂‖²_F / r = (1² + 0.707²) / 2 = 0.75      (same with
 <h2>Where this came from</h2>
 <p>This page was written to explain how to compare low-rank adapters trained on different domains. Each adapter's update writes into a subspace, and the same tools apply: principal angles, a random floor and a split-half ceiling. With adapters, <span class="m">n</span> is in the thousands and <span class="m">r</span> is 4 to 8, so the floor <span class="m">r/n</span> is close to zero, and the ceiling from a second training seed matters more than the floor.</p>
 </div>
-<script src="js/subspace.js?v=22"></script>
-<script src="js/states.js?v=22"></script>
-<script src="js/app.js?v=22"></script>
+<script src="js/subspace.js?v=23"></script>
+<script src="js/states.js?v=23"></script>
+<script src="js/app.js?v=23"></script>
 </body>
 </html>

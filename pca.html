@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Principal Components, Step 0</title>
+<meta name="description" content="Principal component analysis, built up step by step on the 50 US states: standardizing, the direction of most variance, all eight components, and rebuilding a state from a few.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Schibsted+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css?v=23">
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="eyebrow">state-subspaces · step 0 · principal components</div>
+  <h1>Principal Components</h1>
+  <p class="lede">Before comparing the subspaces of two groups, you need the subspaces. They come from principal component analysis (PCA). This page builds it up on the same data: 50 states, 8 numbers each.</p>
+  <nav class="steps" aria-label="Pages"><a aria-current="page" href="pca.html">Step 0 · Principal components</a><a href="index.html">Step 1 · Principal angles between subspaces →</a></nav>
+</header>
+
+<h2>Eight numbers per state</h2>
+<p>Each state is described by population and density (both on a log scale), median household income, median age, share with a bachelor's degree, share urban, share 65 and older, and poverty rate. That makes each state a point in 8 dimensions.</p>
+<p>The features are in different units: dollars, years, percent. Measured raw, income would vary by thousands and the rest by single digits, so income would dominate any notion of "most variation". The fix is to <strong>standardize</strong>: subtract each feature's average over the 50 states and divide by its standard deviation. The result, the z-score, says how many standard deviations a state is above or below average. Every feature then has mean 0 and variance 1, so each one counts equally, and the total variance of the data is 8.</p>
+<div class="scroll ztable" id="ztable"></div>
+<p class="cap">Raw values, with z-scores in the row below each state. Massachusetts is high on income and education, Mississippi low on both, Utah the youngest state, Alaska the sparsest. Population and density are z-scored after taking the log.</p>
+
+<h2>One direction, two features</h2>
+<p>Start with two features. Draw a line through the average state (the origin) and drop each state onto it. Each state's position along the line is one number, its <em>coordinate</em> on that direction: a weighted sum of its two z-scores, with the line's unit vector as the weights.</p>
+<p>Turn the line and watch two quantities. The <span class="ink s1">variance along the line</span> is how spread out the coordinates are. The <span class="ink s2">variance across it</span> is the mean squared length of the gray segments, what the line misses. By Pythagoras each state's squared distance from the origin splits into the two, so they always add up to the total, 2. Making one as large as possible makes the other as small as possible.</p>
+
+<section class="lab" id="w2d" aria-label="Find the direction of most variance">
+  <div class="controls">
+    <div class="seglab"><span>Features</span><div class="seg" id="pair2"></div></div>
+    <label for="deg2"><span>Angle <b id="deg2v" class="m"></b></span><input type="range" id="deg2" min="0" max="179" step="1" value="0"></label>
+    <div class="seglab"><span>&nbsp;</span><div class="seg"><button type="button" id="max2">Find the maximum</button></div></div>
+  </div>
+  <div class="rlegend" aria-label="Region colors and shapes"></div>
+  <div class="grid2">
+    <div class="cell" id="plot2"></div>
+    <div class="cell">
+      <h4>Variance as the line turns</h4>
+      <div id="curve2"></div>
+      <div class="legend" id="read2"></div>
+    </div>
+  </div>
+</section>
+
+<p>The best line, the one with the most variance along it, is the <strong>first principal component</strong>. The direction at right angles to it is the second, and it takes what is left.</p>
+<p>With standardized features this two-feature case has a simple answer: the best line is always the diagonal, at 45° when the features rise together and 135° when one falls as the other rises, and the variance along it is <span class="m">1 + |correlation|</span>. Income and bachelor's share have correlation 0.82, so one line keeps 1.82 of the 2, or 91%: the states are mostly a single "affluent and educated" axis. Median age and share 65+ are even tighter, 0.92. Population and median age are nearly unrelated (−0.12): every line keeps about half, and no direction stands out. How much one direction can capture is set by the correlation.</p>
+
+<h2>All eight at once</h2>
+<p>With eight features the question is the same: which unit vector in 8 dimensions has the most variance along it? The answer depends only on how the features vary together, which is the <strong>correlation matrix</strong>: for standardized data, the variance along a unit vector <span class="m">u</span> is <span class="m">uᵀCu</span>, where <span class="m">C</span> holds the correlation of every pair of features.</p>
+
+<section class="lab" id="w8" aria-label="Correlation matrix and the variance of each component">
+  <div class="grid2">
+    <div class="cell"><h4>Correlations between features</h4><div id="corr"></div>
+      <p class="cap"><span class="sw s1"></span>positive <span class="sw s2" style="margin-left:.6rem"></span>negative; stronger color for a stronger correlation.</p></div>
+    <div class="cell"><h4>Variance along each component</h4><div id="scree"></div>
+      <p class="cap">The bars are the eigenvalues of the correlation matrix. They add up to 8, the total; the row under the labels is the running share.</p></div>
+  </div>
+</section>
+
+<p>The answer is the eigenvector of <span class="m">C</span> with the largest eigenvalue, and that eigenvalue is the variance along it. Then, as with two features, restrict to directions at right angles to the ones found so far and ask again: that gives the second eigenvector, then the third, and so on to eight. The eight components are orthonormal, so they are a new set of axes for the same 8-dimensional space, ordered by how much of the states' variation each one carries.</p>
+<p>The matrix shows why a few components are enough here. Income, bachelor's share and poverty move together (0.82 and −0.83, −0.75), as do median age and share 65+ (0.92), and population with density (0.57). Those blocks become the first three components, with variance 3.25, 2.19 and 1.62. A component with variance above 1 carries more than any single feature did. After the third, the variance drops to 0.38: the first three hold 88% of the total.</p>
+
+<h2>What the components mean</h2>
+<p>Each component is a unit-length list of eight weights, one per feature. A state's coordinate on it is the weighted sum of its z-scores. Reading the large weights names the direction: they are the same three national directions as on the next page.</p>
+
+<section class="lab" id="w4" aria-label="Component weights and the states' coordinates">
+  <div class="grid2">
+    <div class="cell" id="wts"></div>
+    <div class="cell">
+      <div class="controls"><div class="seglab"><span>Plot axes</span><div class="seg" id="pair4">
+        <button type="button" data-pair="0,1" aria-pressed="true">u₁ &amp; u₂</button>
+        <button type="button" data-pair="0,2" aria-pressed="false">u₁ &amp; u₃</button>
+        <button type="button" data-pair="1,2" aria-pressed="false">u₂ &amp; u₃</button>
+      </div></div></div>
+      <div class="rlegend" aria-label="Region colors and shapes"></div>
+      <div id="scores"></div>
+      <p class="cap">Each state at its coordinates on two components, equal scale on both axes. Click a state to rebuild it below.</p>
+    </div>
+  </div>
+</section>
+
+<ul>
+  <li><strong>u₁ “affluence”</strong>: income, bachelor's share and urban share up, poverty down. New Jersey, Massachusetts and Maryland at one end; West Virginia, Mississippi and Arkansas at the other.</li>
+  <li><strong>u₂ “age”</strong>: median age and share 65+. Maine, Vermont and New Hampshire against Utah, Texas and Alaska.</li>
+  <li><strong>u₃ “size”</strong>: population and density, with poverty. Florida, New York and Louisiana against Alaska, North Dakota and Wyoming.</li>
+</ul>
+<p>Two things a component is not. Its sign is arbitrary: <span class="m">−u</span> has exactly the same variance, so whether "affluent" is the high end or the low end is a convention (here the weights must sum to a positive number). And the names are readings, not results: PCA finds directions of variance; what they mean comes from looking at the weights and at which states sit at each end.</p>
+
+<h2>Keeping only a few</h2>
+<p>Because the components are orthonormal axes, the coordinates on all eight rebuild a state exactly: add up each component times the state's coordinate on it. Keeping only the first <span class="m">k</span> gives an approximation, the closest point to the state inside the space those <span class="m">k</span> directions span. The squared error is what the dropped components carry for that state. Summed over all states, it is what the dropped eigenvalues add up to.</p>
+
+<section class="lab" id="recon" aria-label="Rebuild a state from its first k components">
+  <div class="controls">
+    <label for="rstate"><span>State</span><select id="rstate"></select></label>
+    <div class="seglab"><span>Components kept, k</span><div class="seg" id="kseg"></div></div>
+  </div>
+  <div class="grid2">
+    <div class="cell">
+      <div class="bars" id="rbars"></div>
+      <p class="cap">Black tick: the state's z-score. <span class="sw s1"></span>Bar: rebuilt from the first k components. Gray: the gap between them. Features with a gap over 0.75 are in bold.</p>
+    </div>
+    <div class="cell">
+      <p class="vd" id="rcoef"></p>
+      <div class="legend" id="rread"></div>
+    </div>
+  </div>
+</section>
+
+<p>For the median state, two components leave 42% of its squared distance from average unexplained, and three leave 10%. Percentages run high for states close to average, such as Arizona, where a small error is a large share of a small distance, so the squared error itself is the better guide to which states the components describe worst. Those exceptions are informative. With two components Alaska is the worst fit by far: two thirds of its squared distance from average is left over, because what makes Alaska unusual is how small and sparse it is, which is the third direction. Add “size” and Alaska is rebuilt to within 7%. With three components the worst fit is Nevada: it is nearly as urban as California, but its bachelor's share is among the five lowest, a combination the affluence direction assumes does not happen. That is the fourth component, mostly urban share against bachelor's share.</p>
+
+<h2>From components to a subspace</h2>
+<p>The first <span class="m">r</span> components span an <span class="m">r</span>-dimensional subspace: a flat slice of the 8-dimensional space, through the average state, that holds as much of the data's variation as any <span class="m">r</span>-dimensional slice can. Three facts about it matter on the next page.</p>
+<ul>
+  <li><strong>The subspace is the result, not the vectors.</strong> Any rotation of u₁ and u₂ within their plane spans the same plane and keeps the same total variance and the same rebuilt states. The particular vectors PCA returns are one convenient basis for it.</li>
+  <li><strong>Every group has its own.</strong> Run PCA on just the Southern states, or just the Midwestern ones, and you get that group's directions of variation, which need not be the nation's.</li>
+  <li><strong>Few points make noisy components.</strong> A region has 9 to 16 states. Remove a few and its components can turn, most of all when two eigenvalues are close.</li>
+</ul>
+<p>So the question becomes: given two groups' subspaces, how much do they overlap, and is that more than chance? That is what <a href="index.html">step 1, principal angles between subspaces</a>, answers.</p>
+<p class="fine">Data: 2022 American Community Survey 1-year estimates, 2020 Census urban share, 2022 Census Gazetteer land area. Source and tests: <a href="https://github.com/rrenaud/state-subspaces">github.com/rrenaud/state-subspaces</a></p>
+</div>
+<script src="js/subspace.js?v=23"></script>
+<script src="js/states.js?v=23"></script>
+<script src="js/pca.js?v=23"></script>
+</body>
+</html>

@@ -64,3 +64,19 @@ test("the write-up's headline numbers still hold", () => {
   close(S.compare(nat, S.pca(Z("S"), 2).U).F, 0.94, 0.01);
   close(S.compare(S.pca(Z("all"), 1).U, S.pca(Z("M"), 1).U).F, 0.17, 0.01);
 });
+
+test("step 0 page (pca.html): its headline numbers still hold", () => {
+  const Z = STATES.items.map(it => it.z), n = 8;
+  const corr = (a, b) => Z.reduce((t, z) => t + z[a] * z[b], 0) / (Z.length - 1);
+  close(corr(2, 4), 0.82, 0.005); close(corr(3, 6), 0.92, 0.005); close(corr(0, 3), -0.12, 0.006);
+  const P = S.pca(Z, n), eig = P.frac.map(f => f * n);
+  [3.25, 2.19, 1.62, 0.38].forEach((v, k) => close(eig[k], v, 0.006));
+  close(P.frac[0] + P.frac[1] + P.frac[2], 0.88, 0.005);
+  const errFrac = (name, k) => {
+    const z = STATES.items.find(it => it.name === name).z, rec = Array(n).fill(0);
+    for (let q = 0; q < k; q++) { const c = S.dot(z, P.U[q]); P.U[q].forEach((x, j) => (rec[j] += c * x)); }
+    return z.reduce((t, x, j) => t + (x - rec[j]) ** 2, 0) / z.reduce((t, x) => t + x * x, 0);
+  };
+  close(errFrac("Alaska", 2), 0.66, 0.005); close(errFrac("Alaska", 3), 0.07, 0.005);
+  close(errFrac("Alaska", n), 0, 1e-9);
+});
